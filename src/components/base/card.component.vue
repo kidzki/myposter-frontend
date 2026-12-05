@@ -3,7 +3,7 @@
     <div class="card__header">
       <img
         class="card__header--picture"
-        :src="article?.images[0].landscape[1]"
+        :src="imageUrl"
         alt="image downloaded from picsum.photos"
         loading="lazy"
       />
@@ -18,7 +18,7 @@
       <like-button @click="like" :isLiked="liked" title="like" />
       <div class="card__social--comments text--light display--flex text--accent">
         <img src="@/assets/heart-icon.svg" alt="heart icon" loading="lazy">
-        <p class="pl-1">{{ article!.likes + addLike }} likes</p>
+        <p class="pl-1">{{ (article?.likes ?? 0) + addLike }} likes</p>
       </div>
     </div>
   </div>
@@ -49,6 +49,11 @@ export default {
   computed: {
     addLike(): number {
       return this.liked ? 1 : 0
+    },
+    imageUrl(): string | undefined {
+      const images = this.article?.images
+      const set = Array.isArray(images) ? images[0] : images
+      return set?.landscape?.[1] ?? set?.landscape?.[0]
     }
   }
 }

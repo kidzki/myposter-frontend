@@ -1,7 +1,9 @@
-// @ts-check
 import { defineStore } from 'pinia'
 import type Post from '@/interfaces/post.interface'
 import type Filter from '@/interfaces/filter.interface'
+import type ApiRequest from '@/interfaces/api-request.interface'
+
+const API_URL = 'https://www.myposter.de/web-api/job-interview'
 
 export const useArticlesStore = defineStore('devArticlesStore', {
   state: () => ({
@@ -10,37 +12,41 @@ export const useArticlesStore = defineStore('devArticlesStore', {
   }),
   actions: {
     async fetchArticles() {
-      const result = await fetch('https://www.myposter.de/web-api/job-interview', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+      try {
+        const result = await fetch(API_URL, {
+          headers: { Accept: 'application/json' }
+        })
+        if (!result.ok) {
+          throw new Error(`API responded with HTTP ${result.status}`)
         }
-      })
-      const response = await result.json()
-      this.articles = response.payload.data
-      this.filteredArticles = response.payload.data
+        const response: ApiRequest = await result.json()
+        const articles = response.payload?.data ?? []
+        this.articles = articles
+        this.filteredArticles = [...articles]
+      } catch (error) {
+        console.error('Failed to fetch articles', error)
+      }
     },
 
     filterByText(query: string, data: Post[]): Post[] {
       const searchLower = query.toLowerCase()
-      return this.articles.filter((data) => {
+      return data.filter((article) => {
         return (
-          data.title.toLowerCase().includes(searchLower) ||
-          data.author.toLowerCase().includes(searchLower)
+          article.title.toLowerCase().includes(searchLower) ||
+          article.author.toLowerCase().includes(searchLower)
         )
       })
     },
 
     filterByCurrentYear(data: Post[]): Post[] {
-      // ANMERKUNG => Keine Daten, im Jahr 2023 keine Posts erstellt wurden
       const currentYear: string = new Date().getFullYear().toString()
 
-      return this.articles.filter((data) => {
-        return data.dateAdded.includes(currentYear)
-      })
+      return data.filter((article) => article.dateAdded.startsWith(currentYear))
     },
 
-    sortBy(query: string, data: Post[]): Post[] {
+    sortBy(query: string, input: Post[]): Post[] {
+      // Sort a copy so the original API order stays intact for "All Results".
+      const data = [...input]
       switch (query) {
         case 'author':
           return data
@@ -64,7 +70,7 @@ export const useArticlesStore = defineStore('devArticlesStore', {
     },
 
     getFilteredData(queryObject: Filter) {
-      let filteredData: Post[] = this.articles
+      let filteredData: Post[] = [...this.articles]
       if (queryObject.filterByText) {
         filteredData = this.filterByText(queryObject.filterByText, filteredData)
       }
